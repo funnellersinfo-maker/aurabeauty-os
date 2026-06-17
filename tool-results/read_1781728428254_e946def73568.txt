@@ -1,0 +1,667 @@
+     1→"use client";
+     2→
+     3→import { useMemo, useState } from "react";
+     4→import { motion, AnimatePresence } from "framer-motion";
+     5→import {
+     6→  Dialog,
+     7→  DialogContent,
+     8→  DialogHeader,
+     9→  DialogTitle,
+    10→} from "@/components/ui/dialog";
+    11→import { Button } from "@/components/ui/button";
+    12→import { Input } from "@/components/ui/input";
+    13→import { Textarea } from "@/components/ui/textarea";
+    14→import { Label } from "@/components/ui/label";
+    15→import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+    16→import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+    17→import { Calendar } from "@/components/ui/calendar";
+    18→import {
+    19→  ChevronLeft,
+    20→  ChevronRight,
+    21→  Check,
+    22→  MessageCircle,
+    23→  CalendarHeart,
+    24→  MapPin,
+    25→  User,
+    26→  Clock,
+    27→  Sparkles,
+    28→  PartyPopper,
+    29→  Star,
+    30→} from "lucide-react";
+    31→import { useUIStore, useBookingStore } from "@/lib/stores/booking";
+    32→import { useI18nStore } from "@/lib/stores/i18n";
+    33→import { useServices, useBranches, useSpecialists, trackEvent } from "./hooks/use-data";
+    34→import { formatPrice, formatDuration, formatDate } from "@/lib/format";
+    35→import type { DictKey } from "@/lib/i18n/dictionary";
+    36→import { toast } from "sonner";
+    37→
+    38→const STEPS = [
+    39→  "booking.step.service",
+    40→  "booking.step.branch",
+    41→  "booking.step.specialist",
+    42→  "booking.step.datetime",
+    43→  "booking.step.confirm",
+    44→] as DictKey[];
+    45→
+    46→// Generate time slots 9:00 - 18:00
+    47→const ALL_SLOTS = (() => {
+    48→  const slots: string[] = [];
+    49→  for (let h = 9; h <= 18; h++) {
+    50→    slots.push(`${String(h).padStart(2, "0")}:00`);
+    51→    if (h < 18) slots.push(`${String(h).padStart(2, "0")}:30`);
+    52→  }
+    53→  return slots;
+    54→})();
+    55→
+    56→// Pseudo-random "taken" slots based on date+time seed (deterministic per day)
+    57→function getTakenSlots(date: Date): Set<string> {
+    58→  const seed = date.getDate() + date.getMonth() * 31;
+    59→  const taken = new Set<string>();
+    60→  ALL_SLOTS.forEach((slot, i) => {
+    61→    if ((seed * (i + 1)) % 3 === 0) taken.add(slot);
+    62→    if ((seed * (i + 3)) % 7 === 0) taken.add(slot);
+    63→  });
+    64→  // Block lunch
+    65→  taken.add("13:00");
+    66→  taken.add("13:30");
+    67→  return taken;
+    68→}
+    69→
+    70→export function BookingModal() {
+    71→  const open = useUIStore((s) => s.bookingOpen);
+    72→  const close = useUIStore((s) => s.closeBooking);
+    73→  const booking = useBookingStore();
+    74→  const t = useI18nStore((s) => s.t);
+    75→  const lang = useI18nStore((s) => s.lang);
+    76→
+    77→  const { data: services } = useServices();
+    78→  const { data: branches } = useBranches();
+    79→  const { data: specialists } = useSpecialists(
+    80→    booking.service?.category,
+    81→    booking.branch?.id
+    82→  );
+    83→
+    84→  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+    85→  const [submitting, setSubmitting] = useState(false);
+    86→
+    87→  const takenSlots = useMemo(() => {
+    88→    if (!booking.date) return new Set<string>();
+    89→    return getTakenSlots(booking.date);
+    90→  }, [booking.date]);
+    91→
+    92→  const step = booking.step;
+    93→  const currentStep = STEPS[step];
+    94→
+    95→  const handleClose = () => {
+    96→    close();
+    97→    // reset after animation
+    98→    setTimeout(() => {
+    99→      booking.reset();
+   100→      setWhatsappUrl(null);
+   101→    }, 300);
+   102→  };
+   103→
+   104→  const canProceed = (() => {
+   105→    switch (step) {
+   106→      case 0:
+   107→        return !!booking.service;
+   108→      case 1:
+   109→        return !!booking.branch;
+   110→      case 2:
+   111→        return !!booking.specialist; // any specialist counts
+   112→      case 3:
+   113→        return !!booking.date && !!booking.time;
+   114→      case 4:
+   115→        return !!booking.name.trim();
+   116→      default:
+   117→        return false;
+   118→    }
+   119→  })();
+   120→
+   121→  const handleNext = () => {
+   122→    if (step < 4) {
+   123→      booking.next();
+   124→    } else {
+   125→      handleSubmit();
+   126→    }
+   127→  };
+   128→
+   129→  const handleSubmit = async () => {
+   130→    if (!booking.service || !booking.branch || !booking.date || !booking.time) return;
+   131→    setSubmitting(true);
+   132→    try {
+   133→      const dateStr = formatDate(booking.date, lang);
+   134→      const res = await fetch("/api/reservations", {
+   135→        method: "POST",
+   136→        headers: { "Content-Type": "application/json" },
+   137→        body: JSON.stringify({
+   138→          serviceId: booking.service.id,
+   139→          serviceTitle: lang === "en" && booking.service.titleEn ? booking.service.titleEn : booking.service.title,
+   140→          branchId: booking.branch.id,
+   141→          branchName: booking.branch.name,
+   142→          specialistId: booking.specialist?.id ?? null,
+   143→          specialistName: booking.specialist?.name ?? t("booking.anySpecialist"),
+   144→          date: dateStr,
+   145→          time: booking.time,
+   146→          name: booking.name,
+   147→          phone: booking.phone,
+   148→          notes: booking.notes,
+   149→          price: booking.service.promoPrice ?? booking.service.price,
+   150→          duration: booking.service.duration,
+   151→        }),
+   152→      });
+   153→      const data = await res.json();
+   154→      if (data.whatsappUrl) {
+   155→        setWhatsappUrl(data.whatsappUrl);
+   156→        booking.setPreReserved(true);
+   157→        toast.success(t("booking.preReserved"));
+   158→      }
+   159→    } catch (e) {
+   160→      toast.error("Error al crear la reserva");
+   161→    } finally {
+   162→      setSubmitting(false);
+   163→    }
+   164→  };
+   165→
+   166→  const specialistName = booking.specialist?.name ?? t("booking.anySpecialist");
+   167→  const displayPrice = booking.service?.promoPrice ?? booking.service?.price ?? 0;
+   168→
+   169→  return (
+   170→    <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
+   171→      <DialogContent className="max-w-2xl max-h-[92vh] overflow-hidden p-0 gap-0 flex flex-col">
+   172→        {/* Header with steps */}
+   173→        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/50 shrink-0">
+   174→          <DialogTitle className="font-display text-2xl flex items-center gap-2">
+   175→            <CalendarHeart className="h-5 w-5 text-primary" />
+   176→            {t("booking.title")}
+   177→          </DialogTitle>
+   178→          <p className="text-sm text-muted-foreground">{t("booking.subtitle")}</p>
+   179→
+   180→          {/* Stepper */}
+   181→          {!booking.preReserved && (
+   182→            <div className="mt-4 flex items-center gap-1">
+   183→              {STEPS.map((s, i) => (
+   184→                <div key={i} className="flex items-center gap-1 flex-1">
+   185→                  <div
+   186→                    className={`flex-1 h-1.5 rounded-full transition-colors ${
+   187→                      i <= step ? "bg-primary" : "bg-muted"
+   188→                    }`}
+   189→                  />
+   190→                  <span
+   191→                    className={`text-[10px] font-medium whitespace-nowrap hidden sm:block ${
+   192→                      i === step ? "text-primary" : "text-muted-foreground"
+   193→                    }`}
+   194→                  >
+   195→                    {i + 1}. {t(s)}
+   196→                  </span>
+   197→                </div>
+   198→              ))}
+   199→            </div>
+   200→          )}
+   201→        </DialogHeader>
+   202→
+   203→        {/* Body */}
+   204→        <div className="flex-1 overflow-y-auto aura-scrollbar-thin px-6 py-5">
+   205→          <AnimatePresence mode="wait">
+   206→            {booking.preReserved ? (
+   207→              <SuccessView whatsappUrl={whatsappUrl} onClose={handleClose} />
+   208→            ) : (
+   209→              <motion.div
+   210→                key={step}
+   211→                initial={{ opacity: 0, x: 20 }}
+   212→                animate={{ opacity: 1, x: 0 }}
+   213→                exit={{ opacity: 0, x: -20 }}
+   214→                transition={{ duration: 0.25 }}
+   215→              >
+   216→                {/* STEP 0: Service */}
+   217→                {step === 0 && (
+   218→                  <div>
+   219→                    <StepLabel icon={Sparkles} text={t("booking.selectService")} />
+   220→                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[50vh] overflow-y-auto aura-scrollbar-thin pr-1">
+   221→                      {services?.map((s) => {
+   222→                        const active = booking.service?.id === s.id;
+   223→                        const title = lang === "en" && s.titleEn ? s.titleEn : s.title;
+   224→                        return (
+   225→                          <button
+   226→                            key={s.id}
+   227→                            onClick={() => booking.setService(s)}
+   228→                            className={`text-left rounded-2xl border p-3 transition-all flex gap-3 items-center ${
+   229→                              active
+   230→                                ? "border-primary bg-primary/5 aura-card-glow"
+   231→                                : "border-border/60 hover:border-primary/40 bg-card/40"
+   232→                            }`}
+   233→                          >
+   234→                            <div className="relative h-14 w-14 rounded-xl overflow-hidden shrink-0 bg-muted">
+   235→                              {/* eslint-disable-next-line @next/next/no-img-element */}
+   236→                              <img
+   237→                                src={s.image}
+   238→                                alt={title}
+   239→                                className="h-full w-full object-cover"
+   240→                              />
+   241→                            </div>
+   242→                            <div className="flex-1 min-w-0">
+   243→                              <p className="text-sm font-semibold truncate">{title}</p>
+   244→                              <p className="text-xs text-muted-foreground">
+   245→                                {formatDuration(s.duration, lang)} ·{" "}
+   246→                                <span className="text-primary font-medium">
+   247→                                  {formatPrice(s.promoPrice ?? s.price, t("misc.currency"))}
+   248→                                </span>
+   249→                              </p>
+   250→                            </div>
+   251→                            {active && (
+   252→                              <Check className="h-4 w-4 text-primary shrink-0" />
+   253→                            )}
+   254→                          </button>
+   255→                        );
+   256→                      })}
+   257→                    </div>
+   258→                  </div>
+   259→                )}
+   260→
+   261→                {/* STEP 1: Branch */}
+   262→                {step === 1 && (
+   263→                  <div>
+   264→                    <StepLabel icon={MapPin} text={t("booking.selectBranch")} />
+   265→                    <RadioGroup
+   266→                      value={booking.branch?.id ?? ""}
+   267→                      onValueChange={(v) => {
+   268→                        const b = branches?.find((x) => x.id === v);
+   269→                        if (b) booking.setBranch(b);
+   270→                      }}
+   271→                      className="mt-4 space-y-2.5"
+   272→                    >
+   273→                      {branches?.map((b) => (
+   274→                        <label
+   275→                          key={b.id}
+   276→                          htmlFor={b.id}
+   277→                          className={`flex gap-3 rounded-2xl border p-4 cursor-pointer transition-all ${
+   278→                            booking.branch?.id === b.id
+   279→                              ? "border-primary bg-primary/5 aura-card-glow"
+   280→                              : "border-border/60 hover:border-primary/40 bg-card/40"
+   281→                          }`}
+   282→                        >
+   283→                          <RadioGroupItem value={b.id} id={b.id} className="mt-1" />
+   284→                          <div className="flex-1">
+   285→                            <div className="flex items-center gap-2">
+   286→                              <p className="font-semibold">{b.name}</p>
+   287→                              {b.isMain && (
+   288→                                <span className="text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded-full font-semibold uppercase">
+   289→                                  {lang === "es" ? "Principal" : "Main"}
+   290→                                </span>
+   291→                              )}
+   292→                            </div>
+   293→                            <p className="text-sm text-muted-foreground mt-1 flex items-start gap-1.5">
+   294→                              <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+   295→                              {b.address}
+   296→                            </p>
+   297→                            <p className="text-xs text-muted-foreground mt-1">
+   298→                              {b.hours}
+   299→                            </p>
+   300→                          </div>
+   301→                        </label>
+   302→                      ))}
+   303→                    </RadioGroup>
+   304→                  </div>
+   305→                )}
+   306→
+   307→                {/* STEP 2: Specialist */}
+   308→                {step === 2 && (
+   309→                  <div>
+   310→                    <StepLabel icon={User} text={t("booking.selectSpecialist")} />
+   311→                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+   312→                      {/* Any specialist */}
+   313→                      <button
+   314→                        onClick={() =>
+   315→                          booking.setSpecialist({
+   316→                            id: "any",
+   317→                            name: t("booking.anySpecialist"),
+   318→                            specialty: "",
+   319→                            image: "",
+   320→                            available: true,
+   321→                            categories: [],
+   322→                            branchIds: [],
+   323→                            rating: 5,
+   324→                          })
+   325→                        }
+   326→                        className={`text-left rounded-2xl border p-4 transition-all flex gap-3 items-center ${
+   327→                          booking.specialist?.id === "any"
+   328→                            ? "border-primary bg-primary/5 aura-card-glow"
+   329→                            : "border-border/60 hover:border-primary/40 bg-card/40"
+   330→                        }`}
+   331→                      >
+   332→                        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+   333→                          <Sparkles className="h-5 w-5 text-primary" />
+   334→                        </div>
+   335→                        <div>
+   336→                          <p className="text-sm font-semibold">
+   337→                            {t("booking.anySpecialist")}
+   338→                          </p>
+   339→                          <p className="text-xs text-muted-foreground">
+   340→                            {lang === "es" ? "Sin preferencia" : "No preference"}
+   341→                          </p>
+   342→                        </div>
+   343→                      </button>
+   344→
+   345→                      {specialists?.map((sp) => {
+   346→                        const active = booking.specialist?.id === sp.id;
+   347→                        const specialty = lang === "en" && sp.specialtyEn ? sp.specialtyEn : sp.specialty;
+   348→                        return (
+   349→                          <button
+   350→                            key={sp.id}
+   351→                            onClick={() => booking.setSpecialist(sp)}
+   352→                            disabled={!sp.available}
+   353→                            className={`text-left rounded-2xl border p-4 transition-all flex gap-3 items-center disabled:opacity-50 ${
+   354→                              active
+   355→                                ? "border-primary bg-primary/5 aura-card-glow"
+   356→                                : "border-border/60 hover:border-primary/40 bg-card/40"
+   357→                            }`}
+   358→                          >
+   359→                            <Avatar className="h-12 w-12 border-2 border-primary/20 shrink-0">
+   360→                              <AvatarImage src={sp.image} alt={sp.name} />
+   361→                              <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+   362→                                {sp.name.split(" ").map((n) => n[0]).join("")}
+   363→                              </AvatarFallback>
+   364→                            </Avatar>
+   365→                            <div className="flex-1 min-w-0">
+   366→                              <div className="flex items-center gap-1.5">
+   367→                                <p className="text-sm font-semibold truncate">{sp.name}</p>
+   368→                                <span
+   369→                                  className={`h-2 w-2 rounded-full shrink-0 ${
+   370→                                    sp.available ? "bg-emerald-500" : "bg-muted-foreground"
+   371→                                  }`}
+   372→                                />
+   373→                              </div>
+   374→                              <p className="text-xs text-muted-foreground truncate">
+   375→                                {specialty}
+   376→                              </p>
+   377→                              <p className="text-xs flex items-center gap-1 mt-0.5">
+   378→                                <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
+   379→                                <span className="font-medium">{sp.rating}</span>
+   380→                              </p>
+   381→                            </div>
+   382→                          </button>
+   383→                        );
+   384→                      })}
+   385→                    </div>
+   386→                  </div>
+   387→                )}
+   388→
+   389→                {/* STEP 3: Date & Time */}
+   390→                {step === 3 && (
+   391→                  <div className="grid md:grid-cols-2 gap-5">
+   392→                    <div>
+   393→                      <StepLabel icon={CalendarHeart} text={t("booking.selectDate")} />
+   394→                      <div className="mt-3 flex justify-center">
+   395→                        <Calendar
+   396→                          mode="single"
+   397→                          selected={booking.date ?? undefined}
+   398→                          onSelect={(d) => {
+   399→                            booking.setDate(d ?? null);
+   400→                            booking.setTime(null);
+   401→                          }}
+   402→                          disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
+   403→                          locale={lang === "es" ? undefined : undefined}
+   404→                          className="rounded-2xl border border-border/60 p-3"
+   405→                        />
+   406→                      </div>
+   407→                    </div>
+   408→                    <div>
+   409→                      <StepLabel icon={Clock} text={t("booking.selectTime")} />
+   410→                      {booking.date ? (
+   411→                        <div className="mt-3 grid grid-cols-3 gap-2 max-h-[320px] overflow-y-auto aura-scrollbar-thin pr-1">
+   412→                          {ALL_SLOTS.map((slot) => {
+   413→                            const taken = takenSlots.has(slot);
+   414→                            const active = booking.time === slot;
+   415→                            return (
+   416→                              <button
+   417→                                key={slot}
+   418→                                disabled={taken}
+   419→                                onClick={() => booking.setTime(slot)}
+   420→                                className={`text-sm font-medium rounded-xl py-2.5 transition-all border ${
+   421→                                  taken
+   422→                                    ? "bg-muted/50 text-muted-foreground/40 line-through cursor-not-allowed border-transparent"
+   423→                                    : active
+   424→                                    ? "bg-primary text-primary-foreground border-primary shadow-md"
+   425→                                    : "bg-card/60 hover:border-primary/40 border-border/60"
+   426→                                }`}
+   427→                              >
+   428→                                {slot}
+   429→                              </button>
+   430→                            );
+   431→                          })}
+   432→                        </div>
+   433→                      ) : (
+   434→                        <div className="mt-3 flex items-center justify-center h-[200px] rounded-2xl border border-dashed border-border/60 text-sm text-muted-foreground">
+   435→                          {t("booking.selectDate")}
+   436→                        </div>
+   437→                      )}
+   438→                      {booking.date && (
+   439→                        <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+   440→                          <span className="flex items-center gap-1">
+   441→                            <span className="h-2.5 w-2.5 rounded bg-primary" />
+   442→                            {t("booking.available")}
+   443→                          </span>
+   444→                          <span className="flex items-center gap-1">
+   445→                            <span className="h-2.5 w-2.5 rounded bg-muted" />
+   446→                            {t("booking.taken")}
+   447→                          </span>
+   448→                        </div>
+   449→                      )}
+   450→                    </div>
+   451→                  </div>
+   452→                )}
+   453→
+   454→                {/* STEP 4: Confirm */}
+   455→                {step === 4 && (
+   456→                  <div className="grid md:grid-cols-2 gap-5">
+   457→                    {/* Form */}
+   458→                    <div className="space-y-3">
+   459→                      <StepLabel icon={User} text={t("booking.confirm.title")} />
+   460→                      <div>
+   461→                        <Label htmlFor="bk-name" className="text-xs">
+   462→                          {t("booking.confirm.name")}
+   463→                        </Label>
+   464→                        <Input
+   465→                          id="bk-name"
+   466→                          value={booking.name}
+   467→                          onChange={(e) => booking.setName(e.target.value)}
+   468→                          placeholder={t("booking.confirm.namePlaceholder")}
+   469→                          className="mt-1"
+   470→                        />
+   471→                      </div>
+   472→                      <div>
+   473→                        <Label htmlFor="bk-phone" className="text-xs">
+   474→                          {t("booking.confirm.phone")}
+   475→                        </Label>
+   476→                        <Input
+   477→                          id="bk-phone"
+   478→                          value={booking.phone}
+   479→                          onChange={(e) => booking.setPhone(e.target.value)}
+   480→                          placeholder={t("booking.confirm.phonePlaceholder")}
+   481→                          className="mt-1"
+   482→                        />
+   483→                      </div>
+   484→                      <div>
+   485→                        <Label htmlFor="bk-notes" className="text-xs">
+   486→                          {t("booking.confirm.notes")}
+   487→                        </Label>
+   488→                        <Textarea
+   489→                          id="bk-notes"
+   490→                          value={booking.notes}
+   491→                          onChange={(e) => booking.setNotes(e.target.value)}
+   492→                          placeholder={t("booking.confirm.notesPlaceholder")}
+   493→                          className="mt-1 min-h-[70px] resize-none"
+   494→                        />
+   495→                      </div>
+   496→                    </div>
+   497→
+   498→                    {/* Summary */}
+   499→                    <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+   500→                      <p className="text-sm font-bold mb-3 flex items-center gap-2">
+   501→                        <Sparkles className="h-4 w-4 text-primary" />
+   502→                        {t("booking.summary.title")}
+   503→                      </p>
+   504→                      <dl className="space-y-2.5 text-sm">
+   505→                        <SummaryRow
+   506→                          label={t("booking.summary.service")}
+   507→                          value={
+   508→                            lang === "en" && booking.service?.titleEn
+   509→                              ? booking.service.titleEn
+   510→                              : booking.service?.title ?? "—"
+   511→                          }
+   512→                        />
+   513→                        <SummaryRow
+   514→                          label={t("booking.summary.branch")}
+   515→                          value={booking.branch?.name ?? "—"}
+   516→                        />
+   517→                        <SummaryRow
+   518→                          label={t("booking.summary.specialist")}
+   519→                          value={specialistName}
+   520→                        />
+   521→                        <SummaryRow
+   522→                          label={t("booking.summary.date")}
+   523→                          value={
+   524→                            booking.date ? formatDate(booking.date, lang) : "—"
+   525→                          }
+   526→                        />
+   527→                        <SummaryRow
+   528→                          label={t("booking.summary.time")}
+   529→                          value={booking.time ?? "—"}
+   530→                        />
+   531→                        <SummaryRow
+   532→                          label={t("booking.summary.duration")}
+   533→                          value={
+   534→                            booking.service
+   535→                              ? formatDuration(booking.service.duration, lang)
+   536→                              : "—"
+   537→                          }
+   538→                        />
+   539→                        <div className="pt-2.5 mt-2.5 border-t border-primary/20 flex items-center justify-between">
+   540→                          <dt className="font-semibold">{t("booking.summary.price")}</dt>
+   541→                          <dd className="font-display text-lg font-bold text-primary">
+   542→                            {formatPrice(displayPrice, t("misc.currency"))}
+   543→                          </dd>
+   544→                        </div>
+   545→                      </dl>
+   546→                    </div>
+   547→                  </div>
+   548→                )}
+   549→              </motion.div>
+   550→            )}
+   551→          </AnimatePresence>
+   552→        </div>
+   553→
+   554→        {/* Footer actions */}
+   555→        {!booking.preReserved && (
+   556→          <div className="px-6 py-4 border-t border-border/50 flex items-center justify-between gap-3 shrink-0 bg-card/30">
+   557→            <Button
+   558→              variant="ghost"
+   559→              onClick={() => (step === 0 ? handleClose() : booking.prev())}
+   560→              className="gap-1"
+   561→              disabled={submitting}
+   562→            >
+   563→              <ChevronLeft className="h-4 w-4" />
+   564→              {step === 0
+   565→                ? t("admin.cancel")
+   566→                : t("booking.back")}
+   567→            </Button>
+   568→            <Button
+   569→              onClick={handleNext}
+   570→              disabled={!canProceed || submitting}
+   571→              className="gap-1.5"
+   572→            >
+   573→              {submitting ? (
+   574→                <>
+   575→                  <span className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+   576→                  {t("misc.loading")}
+   577→                </>
+   578→              ) : step === 4 ? (
+   579→                <>
+   580→                  <Check className="h-4 w-4" />
+   581→                  {t("booking.complete")}
+   582→                </>
+   583→              ) : (
+   584→                <>
+   585→                  {t("booking.next")}
+   586→                  <ChevronRight className="h-4 w-4" />
+   587→                </>
+   588→              )}
+   589→            </Button>
+   590→          </div>
+   591→        )}
+   592→      </DialogContent>
+   593→    </Dialog>
+   594→  );
+   595→}
+   596→
+   597→function StepLabel({
+   598→  icon: Icon,
+   599→  text,
+   600→}: {
+   601→  icon: typeof Sparkles;
+   602→  text: string;
+   603→}) {
+   604→  return (
+   605→    <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+   606→      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+   607→        <Icon className="h-4 w-4" />
+   608→      </span>
+   609→      {text}
+   610→    </div>
+   611→  );
+   612→}
+   613→
+   614→function SummaryRow({ label, value }: { label: string; value: string }) {
+   615→  return (
+   616→    <div className="flex items-start justify-between gap-3">
+   617→      <dt className="text-muted-foreground text-xs shrink-0">{label}</dt>
+   618→      <dd className="font-medium text-right text-xs">{value}</dd>
+   619→    </div>
+   620→  );
+   621→}
+   622→
+   623→function SuccessView({
+   624→  whatsappUrl,
+   625→  onClose,
+   626→}: {
+   627→  whatsappUrl: string | null;
+   628→  onClose: () => void;
+   629→}) {
+   630→  const t = useI18nStore((s) => s.t);
+   631→  return (
+   632→    <motion.div
+   633→      initial={{ opacity: 0, scale: 0.9 }}
+   634→      animate={{ opacity: 1, scale: 1 }}
+   635→      className="text-center py-6"
+   636→    >
+   637→      <motion.div
+   638→        initial={{ scale: 0, rotate: -30 }}
+   639→        animate={{ scale: 1, rotate: 0 }}
+   640→        transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
+   641→        className="mx-auto h-20 w-20 rounded-full bg-emerald-500/15 flex items-center justify-center mb-5"
+   642→      >
+   643→        <PartyPopper className="h-10 w-10 text-emerald-500" />
+   644→      </motion.div>
+   645→      <h3 className="font-display text-2xl font-bold mb-2">
+   646→        {t("booking.preReserved")}
+   647→      </h3>
+   648→      <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-6">
+   649→        {t("booking.preReservedDesc")}
+   650→      </p>
+   651→      <div className="flex flex-col sm:flex-row gap-2.5 justify-center max-w-sm mx-auto">
+   652→        {whatsappUrl && (
+   653→          <Button asChild className="gap-2 bg-[#25D366] hover:bg-[#1eb858] aura-glow-ring">
+   654→            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+   655→              <MessageCircle className="h-4 w-4" />
+   656→              {t("booking.confirmWhatsapp")}
+   657→            </a>
+   658→          </Button>
+   659→        )}
+   660→        <Button variant="outline" onClick={onClose} className="gap-2">
+   661→          {t("booking.newBooking")}
+   662→        </Button>
+   663→      </div>
+   664→    </motion.div>
+   665→  );
+   666→}
+   667→

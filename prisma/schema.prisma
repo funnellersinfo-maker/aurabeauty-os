@@ -1,0 +1,131 @@
+// AURA BEAUTY OS™ — Prisma Schema
+// White-label beauty platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  title       String
+  titleEn     String?
+  description String
+  descriptionEn String?
+  category    String   // faciales | corporales | unas | pestanas | depilacion | masajes | rejuvenecimiento | otros
+  price       Int
+  promoPrice  Int?
+  duration    Int      // minutes
+  image       String
+  benefits    String   // JSON array string
+  benefitsEn  String?
+  badge       String?  // destacado | nuevo | promocion | masVendido | recomendado
+  bookings    Int      @default(0)
+  views       Int      @default(0)
+  rating      Float    @default(5.0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Specialist {
+  id         String   @id @default(cuid())
+  name       String
+  specialty  String
+  specialtyEn String?
+  image      String
+  available  Boolean  @default(true)
+  categories String   // JSON array string
+  branchIds  String   // JSON array string
+  rating     Float    @default(5.0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  phone     String
+  hours     String
+  isMain    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Testimonial {
+  id              String   @id @default(cuid())
+  name            String
+  avatar          String
+  rating          Int
+  comment         String
+  commentEn       String?
+  serviceCategory String
+  serviceName     String
+  date            String
+  createdAt       DateTime @default(now())
+}
+
+model Package {
+  id           String   @id @default(cuid())
+  name         String
+  nameEn       String?
+  type         String   // individual | sessions5 | sessions10 | monthly
+  price        Int
+  originalPrice Int?
+  sessions     Int?
+  popular      Boolean  @default(false)
+  benefits     String   // JSON array
+  benefitsEn   String?
+  serviceId    String?
+  createdAt    DateTime @default(now())
+}
+
+model Reservation {
+  id             String   @id @default(cuid())
+  serviceId      String
+  serviceTitle   String
+  branchId       String
+  branchName     String
+  specialistId   String?
+  specialistName String
+  date           String
+  time           String
+  name           String
+  phone          String
+  notes          String
+  price          Int
+  duration       Int
+  status         String   @default("pre") // pre | confirmed | cancelled
+  createdAt      DateTime @default(now())
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  type      String   // visit | booking_start | booking_complete | service_view
+  serviceId String?
+  meta      String?  // JSON
+  createdAt DateTime @default(now())
+}
+
+model BusinessConfig {
+  id        String   @id @default("singleton")
+  name      String
+  nameEn    String?
+  tagline   String
+  whatsapp  String
+  email     String
+  address   String
+  instagram String
+  facebook  String
+  tiktok    String
+  hoursWeek String
+  hoursSat  String
+  hoursSun  String
+  logoText  String
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,388 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* ============================================================
+   AURA BEAUTY OS™ — THEME SYSTEM
+   4 visual themes × light/dark mode
+   ============================================================ */
+
+:root {
+  --radius: 0.75rem;
+  --font-display: "Playfair Display", Georgia, serif;
+
+  /* ===== TEMA 1: ROSA PASTEL (default) — LIGHT ===== */
+  --background: oklch(0.99 0.008 350);
+  --foreground: oklch(0.22 0.02 350);
+  --card: oklch(1 0.004 350);
+  --card-foreground: oklch(0.22 0.02 350);
+  --popover: oklch(1 0.004 350);
+  --popover-foreground: oklch(0.22 0.02 350);
+  --primary: oklch(0.72 0.13 358);
+  --primary-foreground: oklch(0.99 0.005 350);
+  --secondary: oklch(0.96 0.018 355);
+  --secondary-foreground: oklch(0.3 0.03 358);
+  --muted: oklch(0.96 0.012 355);
+  --muted-foreground: oklch(0.52 0.025 355);
+  --accent: oklch(0.93 0.035 355);
+  --accent-foreground: oklch(0.3 0.04 358);
+  --destructive: oklch(0.6 0.22 25);
+  --border: oklch(0.91 0.012 355);
+  --input: oklch(0.91 0.012 355);
+  --ring: oklch(0.72 0.13 358);
+  --chart-1: oklch(0.72 0.13 358);
+  --chart-2: oklch(0.78 0.1 30);
+  --chart-3: oklch(0.68 0.12 300);
+  --chart-4: oklch(0.75 0.14 200);
+  --chart-5: oklch(0.82 0.09 90);
+  --sidebar: oklch(0.98 0.01 355);
+  --sidebar-foreground: oklch(0.22 0.02 350);
+  --sidebar-primary: oklch(0.72 0.13 358);
+  --sidebar-primary-foreground: oklch(0.99 0.005 350);
+  --sidebar-accent: oklch(0.93 0.035 355);
+  --sidebar-accent-foreground: oklch(0.3 0.04 358);
+  --sidebar-border: oklch(0.91 0.012 355);
+  --sidebar-ring: oklch(0.72 0.13 358);
+  --aura-glow: oklch(0.85 0.12 355);
+}
+
+/* ===== TEMA 2: FUCSIA NEÓN — LIGHT ===== */
+.theme-fuchsia {
+  --background: oklch(0.99 0.01 340);
+  --foreground: oklch(0.2 0.04 340);
+  --card: oklch(1 0.006 340);
+  --card-foreground: oklch(0.2 0.04 340);
+  --popover: oklch(1 0.006 340);
+  --popover-foreground: oklch(0.2 0.04 340);
+  --primary: oklch(0.62 0.28 340);
+  --primary-foreground: oklch(0.99 0.005 340);
+  --secondary: oklch(0.95 0.04 340);
+  --secondary-foreground: oklch(0.3 0.08 340);
+  --muted: oklch(0.96 0.02 340);
+  --muted-foreground: oklch(0.5 0.04 340);
+  --accent: oklch(0.9 0.08 340);
+  --accent-foreground: oklch(0.3 0.1 340);
+  --border: oklch(0.9 0.025 340);
+  --input: oklch(0.9 0.025 340);
+  --ring: oklch(0.62 0.28 340);
+  --chart-1: oklch(0.62 0.28 340);
+  --chart-2: oklch(0.65 0.25 10);
+  --chart-3: oklch(0.6 0.22 300);
+  --chart-4: oklch(0.7 0.2 180);
+  --chart-5: oklch(0.75 0.22 50);
+  --sidebar: oklch(0.97 0.03 340);
+  --sidebar-primary: oklch(0.62 0.28 340);
+  --sidebar-accent: oklch(0.9 0.08 340);
+  --aura-glow: oklch(0.7 0.25 340);
+}
+
+/* ===== TEMA 3: LILA ELEGANTE — LIGHT ===== */
+.theme-lilac {
+  --background: oklch(0.99 0.008 300);
+  --foreground: oklch(0.22 0.025 300);
+  --card: oklch(1 0.005 300);
+  --card-foreground: oklch(0.22 0.025 300);
+  --popover: oklch(1 0.005 300);
+  --popover-foreground: oklch(0.22 0.025 300);
+  --primary: oklch(0.62 0.14 300);
+  --primary-foreground: oklch(0.99 0.005 300);
+  --secondary: oklch(0.95 0.025 300);
+  --secondary-foreground: oklch(0.3 0.05 300);
+  --muted: oklch(0.96 0.018 300);
+  --muted-foreground: oklch(0.5 0.03 300);
+  --accent: oklch(0.92 0.04 300);
+  --accent-foreground: oklch(0.3 0.06 300);
+  --border: oklch(0.9 0.018 300);
+  --input: oklch(0.9 0.018 300);
+  --ring: oklch(0.62 0.14 300);
+  --chart-1: oklch(0.62 0.14 300);
+  --chart-2: oklch(0.7 0.12 330);
+  --chart-3: oklch(0.65 0.13 220);
+  --chart-4: oklch(0.72 0.14 180);
+  --chart-5: oklch(0.78 0.12 60);
+  --sidebar: oklch(0.97 0.02 300);
+  --sidebar-primary: oklch(0.62 0.14 300);
+  --sidebar-accent: oklch(0.92 0.04 300);
+  --aura-glow: oklch(0.75 0.13 300);
+}
+
+/* ===== TEMA 4: ROSADO DORADO — LIGHT ===== */
+.theme-rosegold {
+  --background: oklch(0.99 0.008 40);
+  --foreground: oklch(0.24 0.02 40);
+  --card: oklch(1 0.005 40);
+  --card-foreground: oklch(0.24 0.02 40);
+  --popover: oklch(1 0.005 40);
+  --popover-foreground: oklch(0.24 0.02 40);
+  --primary: oklch(0.68 0.1 45);
+  --primary-foreground: oklch(0.99 0.005 40);
+  --secondary: oklch(0.95 0.02 45);
+  --secondary-foreground: oklch(0.32 0.03 45);
+  --muted: oklch(0.96 0.015 45);
+  --muted-foreground: oklch(0.5 0.025 45);
+  --accent: oklch(0.92 0.035 50);
+  --accent-foreground: oklch(0.32 0.04 45);
+  --border: oklch(0.9 0.015 45);
+  --input: oklch(0.9 0.015 45);
+  --ring: oklch(0.68 0.1 45);
+  --chart-1: oklch(0.68 0.1 45);
+  --chart-2: oklch(0.72 0.13 70);
+  --chart-3: oklch(0.65 0.08 30);
+  --chart-4: oklch(0.7 0.1 200);
+  --chart-5: oklch(0.75 0.1 95);
+  --sidebar: oklch(0.97 0.018 45);
+  --sidebar-primary: oklch(0.68 0.1 45);
+  --sidebar-accent: oklch(0.92 0.035 50);
+  --aura-glow: oklch(0.78 0.12 50);
+}
+
+/* ===== DARK MODE OVERRIDES per theme ===== */
+.dark {
+  --background: oklch(0.17 0.012 350);
+  --foreground: oklch(0.96 0.008 350);
+  --card: oklch(0.21 0.015 350);
+  --card-foreground: oklch(0.96 0.008 350);
+  --popover: oklch(0.21 0.015 350);
+  --popover-foreground: oklch(0.96 0.008 350);
+  --primary: oklch(0.78 0.14 358);
+  --primary-foreground: oklch(0.18 0.02 358);
+  --secondary: oklch(0.27 0.02 355);
+  --secondary-foreground: oklch(0.96 0.008 350);
+  --muted: oklch(0.25 0.015 355);
+  --muted-foreground: oklch(0.7 0.02 355);
+  --accent: oklch(0.3 0.04 355);
+  --accent-foreground: oklch(0.96 0.008 350);
+  --destructive: oklch(0.7 0.19 22);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.78 0.14 358);
+  --sidebar: oklch(0.21 0.015 350);
+  --sidebar-foreground: oklch(0.96 0.008 350);
+  --sidebar-primary: oklch(0.78 0.14 358);
+  --sidebar-accent: oklch(0.3 0.04 355);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.78 0.14 358);
+  --aura-glow: oklch(0.6 0.16 358);
+}
+
+.dark.theme-fuchsia {
+  --background: oklch(0.16 0.02 340);
+  --foreground: oklch(0.96 0.01 340);
+  --card: oklch(0.2 0.025 340);
+  --card-foreground: oklch(0.96 0.01 340);
+  --popover: oklch(0.2 0.025 340);
+  --popover-foreground: oklch(0.96 0.01 340);
+  --primary: oklch(0.72 0.28 340);
+  --primary-foreground: oklch(0.12 0.02 340);
+  --secondary: oklch(0.26 0.04 340);
+  --secondary-foreground: oklch(0.96 0.01 340);
+  --muted: oklch(0.24 0.025 340);
+  --muted-foreground: oklch(0.72 0.03 340);
+  --accent: oklch(0.3 0.06 340);
+  --accent-foreground: oklch(0.96 0.01 340);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.72 0.28 340);
+  --sidebar: oklch(0.2 0.025 340);
+  --sidebar-primary: oklch(0.72 0.28 340);
+  --sidebar-accent: oklch(0.3 0.06 340);
+  --aura-glow: oklch(0.65 0.26 340);
+}
+
+.dark.theme-lilac {
+  --background: oklch(0.16 0.018 300);
+  --foreground: oklch(0.96 0.01 300);
+  --card: oklch(0.2 0.022 300);
+  --card-foreground: oklch(0.96 0.01 300);
+  --popover: oklch(0.2 0.022 300);
+  --popover-foreground: oklch(0.96 0.01 300);
+  --primary: oklch(0.72 0.15 300);
+  --primary-foreground: oklch(0.14 0.02 300);
+  --secondary: oklch(0.26 0.03 300);
+  --secondary-foreground: oklch(0.96 0.01 300);
+  --muted: oklch(0.24 0.02 300);
+  --muted-foreground: oklch(0.72 0.025 300);
+  --accent: oklch(0.3 0.04 300);
+  --accent-foreground: oklch(0.96 0.01 300);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.72 0.15 300);
+  --sidebar: oklch(0.2 0.022 300);
+  --sidebar-primary: oklch(0.72 0.15 300);
+  --sidebar-accent: oklch(0.3 0.04 300);
+  --aura-glow: oklch(0.68 0.14 300);
+}
+
+.dark.theme-rosegold {
+  --background: oklch(0.16 0.015 40);
+  --foreground: oklch(0.96 0.01 40);
+  --card: oklch(0.2 0.018 40);
+  --card-foreground: oklch(0.96 0.01 40);
+  --popover: oklch(0.2 0.018 40);
+  --popover-foreground: oklch(0.96 0.01 40);
+  --primary: oklch(0.76 0.11 48);
+  --primary-foreground: oklch(0.15 0.015 40);
+  --secondary: oklch(0.26 0.025 45);
+  --secondary-foreground: oklch(0.96 0.01 40);
+  --muted: oklch(0.24 0.02 45);
+  --muted-foreground: oklch(0.72 0.022 45);
+  --accent: oklch(0.3 0.035 50);
+  --accent-foreground: oklch(0.96 0.01 40);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.76 0.11 48);
+  --sidebar: oklch(0.2 0.018 40);
+  --sidebar-primary: oklch(0.76 0.11 48);
+  --sidebar-accent: oklch(0.3 0.035 50);
+  --aura-glow: oklch(0.7 0.13 50);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv01";
+  }
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* ============================================================
+   PREMIUM UTILITIES
+   ============================================================ */
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .aura-gradient-text {
+    background: linear-gradient(
+      135deg,
+      var(--primary) 0%,
+      var(--aura-glow) 50%,
+      var(--primary) 100%
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: aura-shimmer 6s ease-in-out infinite;
+  }
+
+  .aura-glass {
+    background: color-mix(in oklch, var(--background) 70%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  .aura-card-glow {
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--primary) 12%, transparent),
+      0 20px 50px -12px color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+
+  .aura-glow-ring {
+    box-shadow:
+      0 0 30px -5px color-mix(in oklch, var(--aura-glow) 45%, transparent),
+      0 0 60px -20px color-mix(in oklch, var(--primary) 30%, transparent);
+  }
+
+  .aura-grid-bg {
+    background-image:
+      radial-gradient(circle at 1px 1px, color-mix(in oklch, var(--primary) 18%, transparent) 1px, transparent 0);
+    background-size: 32px 32px;
+  }
+
+  .aura-aurora {
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 0%, color-mix(in oklch, var(--primary) 22%, transparent), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 80% 20%, color-mix(in oklch, var(--aura-glow) 18%, transparent), transparent 55%),
+      radial-gradient(ellipse 60% 50% at 50% 100%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 60%);
+  }
+
+  .aura-mask-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+  }
+
+  .aura-no-scrollbar::-webkit-scrollbar { display: none; }
+  .aura-no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  .aura-scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .aura-scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .aura-scrollbar-thin::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--primary) 35%, transparent);
+    border-radius: 999px;
+  }
+  .aura-scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--primary) 55%, transparent);
+  }
+}
+
+@keyframes aura-shimmer {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+
+@keyframes aura-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes aura-pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px -5px color-mix(in oklch, var(--aura-glow) 40%, transparent); }
+  50% { box-shadow: 0 0 40px 0px color-mix(in oklch, var(--aura-glow) 60%, transparent); }
+}
+
+.aura-animate-float { animation: aura-float 6s ease-in-out infinite; }
+.aura-animate-pulse-glow { animation: aura-pulse-glow 3s ease-in-out infinite; }
+
+html {
+  scroll-behavior: smooth;
+}
